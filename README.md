@@ -408,6 +408,8 @@ invariants — a fan's maximum RPM, a link speed, a pin — and bands are for an
 
     bash test_states.sh                        # 60 passed, 0 failed
     python3 test_subject_identity.py           # 4 passed, 0 failed
+    python3 test_claim_range.py                # range/clamp arms
+    python3 test_prose_scope.py                # scoped prose plants and their controls
 
 Covers: true claim, drift, missing, empty, stale claim, missing SEEN, missing SRC, tolerance either side,
 scale, record append, one-bad-fails-the-run, the three UNC refusals, frozen surface, future mtime, surface
