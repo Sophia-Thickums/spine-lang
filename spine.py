@@ -345,6 +345,19 @@ def _age_seconds(seen):
         s = s[:-1]
     elif s.endswith("+00:00"):
         s = s[:-6]
+    # ★ AN OFFSET IS NOT A DIALECT (2026-12-03). `2026-12-03T08:52:18-06:00` is ordinary RFC 3339 and
+    # every runtime emits it, but the three formats below refuse it — the same hidden-dialect fault the
+    # Z case fixed. A stamp that carries its own offset is converted to UTC and is exact; a naive one
+    # still falls through to the formats, where no zone means UTC.
+    try:
+        aware = datetime.fromisoformat(s)
+    except ValueError:
+        aware = None
+    if aware is not None and aware.tzinfo is not None:
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        utc = aware.astimezone(timezone.utc).replace(tzinfo=None)
+        age = (now - utc).total_seconds()
+        return age, None, age
     for fmt in ("%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
         try:
             dt = datetime.strptime(s, fmt)

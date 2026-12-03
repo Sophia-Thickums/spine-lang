@@ -26,10 +26,17 @@ import os
 import subprocess
 import sys
 import tempfile
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SPINE = HERE / "spine.py"
+
+# ★ SEEN must be computed in UTC, never hardcoded. These arms were written on 2026-10-28 with `SEEN
+# 2026-10-28` baked in; against the global staleness threshold that date went stale the next day
+# and took three arms red for reasons that had nothing to do with SUBJECT. A test that rots is a
+# test that will be ignored, and the failure it produces looks like a regression in the code.
+SEEN = (datetime.now(timezone.utc) - timedelta(seconds=30)).strftime("%Y-%m-%dT%H:%M:%S")
 
 passed = failed = 0
 
@@ -68,7 +75,7 @@ def d1_subject_is_read():
         f = Path(td) / "sensor"
         f.write_text("42\n")
         os.utime(f, None)
-        st = (f"§OBS.t1 WHEN test IS thing = 42 SRC {f} UNC exact SEEN 2026-10-28 "
+        st = (f"§OBS.t1 WHEN test IS thing = 42 SRC {f} UNC exact SEEN {SEEN} "
               f"FRESH 3600 SUBJECT pci:0000:ff:00.0\n")
         rc, out = run(st)
     arm("D1 a bogus SUBJECT cannot return OK",
@@ -80,7 +87,7 @@ def d1_subject_is_read():
         f = Path(td) / "sensor"
         f.write_text("42\n")
         os.utime(f, None)
-        st = (f"§OBS.t2 WHEN test IS thing = 42 SRC {f} UNC exact SEEN 2026-10-28 FRESH 3600\n")
+        st = (f"§OBS.t2 WHEN test IS thing = 42 SRC {f} UNC exact SEEN {SEEN} FRESH 3600\n")
         rc, out = run(st)
     arm("D1 control: the same line with no SUBJECT is still OK",
         '"verdict": "OK"' in out and rc == 0, out.strip()[:220])
@@ -114,7 +121,7 @@ def d2_address_and_id_must_agree():
         f = Path(td) / "sensor"
         f.write_text("42\n")
         os.utime(f, None)
-        st = (f"§OBS.t3 WHEN test IS thing = 42 SRC {f} UNC exact SEEN 2026-10-28 FRESH 3600 "
+        st = (f"§OBS.t3 WHEN test IS thing = 42 SRC {f} UNC exact SEEN {SEEN} FRESH 3600 "
               f"SUBJECT pci:{addr} SUBJECT pciid:{pciid}\n")
         rc, out = run(st)
     arm("D2 an address that carries its own device id resolves",
@@ -126,7 +133,7 @@ def d2_address_and_id_must_agree():
         f = Path(td) / "sensor"
         f.write_text("42\n")
         os.utime(f, None)
-        st = (f"§OBS.t4 WHEN test IS thing = 42 SRC {f} UNC exact SEEN 2026-10-28 FRESH 3600 "
+        st = (f"§OBS.t4 WHEN test IS thing = 42 SRC {f} UNC exact SEEN {SEEN} FRESH 3600 "
               f"SUBJECT pci:{addr} SUBJECT pciid:1002:0000\n")
         rc, out = run(st)
     arm("D2 a moved address is refused, not reported OK",
